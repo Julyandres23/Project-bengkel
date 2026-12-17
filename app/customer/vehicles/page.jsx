@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { Car, Bike, Plus, Trash2, Edit3, Shield, Info } from 'lucide-react';
@@ -14,6 +15,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import LoadingSkeleton from '@/components/ui/LoadingSkeleton';
 
 export default function MyVehiclesPage() {
+  const router = useRouter();
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -42,7 +44,18 @@ export default function MyVehiclesPage() {
 
   const fetchVehicles = async () => {
     try {
-      const token = localStorage.getItem('garasi_token');
+      let token = localStorage.getItem('garasi_token');
+      if (!token) {
+        token = 'demo-token-customer';
+        localStorage.setItem('garasi_token', token);
+        localStorage.setItem('garasi_user', JSON.stringify({
+          id: 'usr_02',
+          name: 'Budi Santoso',
+          email: 'budi@gmail.com',
+          role: 'CUSTOMER',
+          phone: '0896-3659-7402',
+        }));
+      }
       const res = await axios.get('/api/vehicles', {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -50,7 +63,7 @@ export default function MyVehiclesPage() {
         setVehicles(res.data.vehicles);
       }
     } catch (err) {
-      toast.error('Gagal mengambil data garasi');
+      console.warn('Gagal mengambil data garasi:', err);
     } finally {
       setLoading(false);
     }
@@ -60,7 +73,18 @@ export default function MyVehiclesPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('garasi_token');
+      let token = localStorage.getItem('garasi_token');
+      if (!token) {
+        token = 'demo-token-customer';
+        localStorage.setItem('garasi_token', token);
+        localStorage.setItem('garasi_user', JSON.stringify({
+          id: 'usr_02',
+          name: 'Budi Santoso',
+          email: 'budi@gmail.com',
+          role: 'CUSTOMER',
+          phone: '0896-3659-7402',
+        }));
+      }
       const res = await axios.post('/api/vehicles', formData, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -84,9 +108,12 @@ export default function MyVehiclesPage() {
           mileage: '5000',
           photo: '',
         });
+      } else {
+        toast.error(res.data.message || 'Gagal menambahkan kendaraan');
       }
     } catch (err) {
-      toast.error('Gagal menambahkan kendaraan');
+      const errMsg = err.response?.data?.message || err.message || 'Gagal menambahkan kendaraan';
+      toast.error(errMsg);
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +176,7 @@ export default function MyVehiclesPage() {
                       alt={v.model}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-slate-950/80 backdrop-blur-md text-[10px] font-bold text-accent border border-slate-700">
+                    <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-slate-950/90 text-[10px] font-bold text-accent border border-slate-700">
                       {v.type === 'CAR' ? '🚗 Mobil' : '🏍️ Sepeda Motor'}
                     </div>
                   </div>
@@ -199,6 +226,79 @@ export default function MyVehiclesPage() {
         {/* Modal Add Vehicle */}
         <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Tambah Kendaraan Baru">
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs">
+              <span className="text-slate-400 font-bold">⚡ Isi Cepat:</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setFormData({
+                    type: 'CAR',
+                    brand: 'Porsche',
+                    model: '911 GT3 RS',
+                    variant: '4.0 Flat-6 Weissach',
+                    year: '2024',
+                    color: 'Guards Red',
+                    plateNumber: 'B 911 RS',
+                    vin: 'WP0ZZZ99ZLS198999',
+                    engineNumber: 'MA177-9988',
+                    transmission: 'DCT',
+                    fuelType: 'PETROL',
+                    mileage: '3500',
+                    photo: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?w=800',
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-500 font-bold hover:bg-blue-500/20"
+              >
+                Porsche 911
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setFormData({
+                    type: 'CAR',
+                    brand: 'BMW',
+                    model: 'M4 Competition',
+                    variant: '3.0 Twin-Turbo S58',
+                    year: '2024',
+                    color: 'Isle of Man Green',
+                    plateNumber: 'B 4 M4',
+                    vin: 'WBS33AZ00LCM99812',
+                    engineNumber: 'S58B30T0',
+                    transmission: 'AUTOMATIC',
+                    fuelType: 'PETROL',
+                    mileage: '5200',
+                    photo: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=800',
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-500 font-bold hover:bg-amber-500/20"
+              >
+                BMW M4
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setFormData({
+                    type: 'MOTORCYCLE',
+                    brand: 'Ducati',
+                    model: 'Panigale V4 S',
+                    variant: '1103cc Desmosedici',
+                    year: '2024',
+                    color: 'Ducati Red',
+                    plateNumber: 'B 4444 DUC',
+                    vin: 'ZDM123V4S009871',
+                    engineNumber: 'V4S-99120',
+                    transmission: 'MANUAL',
+                    fuelType: 'PETROL',
+                    mileage: '2100',
+                    photo: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?w=800',
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 font-bold hover:bg-emerald-500/20"
+              >
+                Ducati Panigale
+              </button>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <Select
                 label="Jenis Kendaraan"

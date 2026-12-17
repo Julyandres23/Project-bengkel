@@ -1,6 +1,18 @@
+const path = require('path');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  reactStrictMode: true,
+  outputFileTracingRoot: path.join(__dirname),
+  reactStrictMode: false, // Disables double-render cycle in dev for much lighter CPU & memory footprint
+  experimental: {
+    optimizePackageImports: [
+      'lucide-react',
+      'framer-motion',
+      'date-fns',
+      'recharts',
+      '@tanstack/react-query',
+    ],
+  },
   images: {
     remotePatterns: [
       {

@@ -15,8 +15,8 @@ export default function AdminSettingsPage() {
 
   const [settings, setSettings] = useState({
     workshop_name: 'GARASI+ Luxury Workshop',
-    phone: '+62 812-9000-8888',
-    whatsapp: '+6281290008888',
+    phone: '0896-4303-6628',
+    whatsapp: '+6208964303628',
     email: 'service@garasiplus.id',
     address: 'Jl. Sultan Iskandar Muda No. 88, Kebayoran Lama, Jakarta Selatan',
     business_hours: 'Senin - Sabtu: 08:00 - 18:00 WIB',

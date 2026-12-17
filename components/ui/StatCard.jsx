@@ -1,7 +1,3 @@
-'use client';
-
-import { motion } from 'framer-motion';
-
 export default function StatCard({ title, value, icon: Icon, trend, color = 'blue' }) {
   const colorMap = {
     blue: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
@@ -11,9 +7,8 @@ export default function StatCard({ title, value, icon: Icon, trend, color = 'blu
   };
 
   return (
-    <motion.div
-      whileHover={{ y: -4 }}
-      className="glass-card p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-luxury dark:shadow-luxury-dark"
+    <div
+      className="glass-card p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-luxury dark:shadow-luxury-dark transition-transform duration-200 hover:-translate-y-1"
     >
       <div className="flex items-center justify-between">
         <div>
@@ -33,6 +28,6 @@ export default function StatCard({ title, value, icon: Icon, trend, color = 'blu
           <Icon className="w-6 h-6" />
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

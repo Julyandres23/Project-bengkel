@@ -3,40 +3,56 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import { CalendarCheck, Clock, Eye, Wrench, FileText, CheckCircle2 } from 'lucide-react';
+import { CalendarCheck, Clock, Eye, Wrench, FileText, CheckCircle2, CreditCard, MessageCircle } from 'lucide-react';
 import CustomerNav from '@/components/layout/CustomerNav';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import Modal from '@/components/ui/Modal';
 import Timeline from '@/components/ui/Timeline';
+import PaymentModal from '@/components/shared/PaymentModal';
 import LoadingSkeleton from '@/components/ui/LoadingSkeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import { formatIDR, formatDate, getStatusBadge } from '@/lib/utils';
 
 export default function BookingHistoryPage() {
   const [bookings, setBookings] = useState([]);
+  const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [invoiceToPay, setInvoiceToPay] = useState(null);
 
   useEffect(() => {
-    fetchBookings();
+    fetchData();
   }, []);
 
-  const fetchBookings = async () => {
+  const fetchData = async () => {
     try {
       const token = localStorage.getItem('garasi_token');
-      const res = await axios.get('/api/bookings', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.data.success) {
-        setBookings(res.data.bookings);
+      const [bookRes, invRes] = await Promise.all([
+        axios.get('/api/bookings', { headers: { Authorization: `Bearer ${token}` } }),
+        axios.get('/api/invoices', { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+
+      if (bookRes.data.success) {
+        setBookings(bookRes.data.bookings);
+      }
+      if (invRes.data.success) {
+        setInvoices(invRes.data.invoices);
       }
     } catch (err) {
       toast.error('Gagal mengambil riwayat booking');
     } finally {
       setLoading(false);
     }
+  };
+
+  const getBookingInvoice = (b) => {
+    return b.invoice || invoices.find((inv) => inv.bookingId === b.id || inv.booking?.bookingNumber === b.bookingNumber);
+  };
+
+  const handlePaymentSuccess = (updatedInv) => {
+    fetchData();
   };
 
   return (
@@ -62,6 +78,9 @@ export default function BookingHistoryPage() {
           <div className="space-y-4">
             {bookings.map((b) => {
               const statusInfo = getStatusBadge(b.status);
+              const matchedInv = getBookingInvoice(b);
+              const isUnpaid = matchedInv?.paymentStatus === 'UNPAID';
+
               return (
                 <Card key={b.id} className="p-6 flex flex-wrap items-center justify-between gap-6">
                   <div className="flex items-center gap-5">
@@ -76,6 +95,11 @@ export default function BookingHistoryPage() {
                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusInfo.color}`}>
                           {statusInfo.label}
                         </span>
+                        {isUnpaid && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/30">
+                            Tagihan Unpaid
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">
@@ -87,19 +111,33 @@ export default function BookingHistoryPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-end sm:items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-4">
                     <div className="text-right">
                       <span className="text-[10px] text-slate-400 uppercase font-bold block">Total Biaya</span>
                       <span className="text-lg font-extrabold text-secondary font-mono">{formatIDR(b.totalAmount)}</span>
                     </div>
 
-                    <Button
-                      variant="outline"
-                      icon={Eye}
-                      onClick={() => setSelectedBooking(b)}
-                    >
-                      Detail Progress
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {isUnpaid && matchedInv && (
+                        <Button
+                          variant="accent"
+                          size="sm"
+                          icon={CreditCard}
+                          onClick={() => setInvoiceToPay(matchedInv)}
+                        >
+                          Bayar Sekarang
+                        </Button>
+                      )}
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={Eye}
+                        onClick={() => setSelectedBooking(b)}
+                      >
+                        Detail Progress
+                      </Button>
+                    </div>
                   </div>
                 </Card>
               );
@@ -130,6 +168,30 @@ export default function BookingHistoryPage() {
                   <span className="text-xs font-mono font-bold text-secondary">{selectedBooking.bayNumber || 'Bay Standar'}</span>
                 </div>
               </div>
+
+              {/* Action Buttons if unpaid */}
+              {getBookingInvoice(selectedBooking)?.paymentStatus === 'UNPAID' && (
+                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-bold text-amber-500 uppercase">Status Pembayaran: Belum Lunas</span>
+                    <p className="text-xs text-slate-400">Selesaikan pembayaran untuk memverifikasi antrean servis dan garansi resmi.</p>
+                  </div>
+                  <Button
+                    variant="accent"
+                    size="sm"
+                    icon={CreditCard}
+                    onClick={() => {
+                      const inv = getBookingInvoice(selectedBooking);
+                      if (inv) {
+                        setSelectedBooking(null);
+                        setInvoiceToPay(inv);
+                      }
+                    }}
+                  >
+                    Bayar Invoice Sekarang
+                  </Button>
+                </div>
+              )}
 
               {/* Timeline */}
               <div className="space-y-3">
@@ -174,6 +236,14 @@ export default function BookingHistoryPage() {
             </div>
           )}
         </Modal>
+
+        {/* Payment Modal */}
+        <PaymentModal
+          isOpen={!!invoiceToPay}
+          onClose={() => setInvoiceToPay(null)}
+          invoice={invoiceToPay}
+          onPaymentSuccess={handlePaymentSuccess}
+        />
       </div>
     </CustomerNav>
   );

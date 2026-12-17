@@ -41,7 +41,7 @@ export default function PrintInvoice({ invoice }) {
             <p className="text-xs text-slate-500 max-w-sm">
               Jl. Sultan Iskandar Muda No. 88, Kebayoran Lama, Jakarta Selatan
               <br />
-              WhatsApp: +62 812-9000-8888 | Email: service@garasiplus.id
+              WhatsApp: 0896-4303-6628 | Email: service@garasiplus.id
             </p>
           </div>
 

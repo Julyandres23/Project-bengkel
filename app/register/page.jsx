@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { Wrench, Mail, Lock, User, Phone, UserPlus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Input from '@/components/ui/Input';
@@ -24,20 +23,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Glow Backdrop */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-accent/20 rounded-full blur-[140px] pointer-events-none" />
-
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md glass-card p-8 rounded-3xl border border-slate-800 shadow-2xl relative z-10 space-y-6"
-      >
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative">
+      <div className="w-full max-w-md bg-slate-900 p-8 rounded-3xl border border-slate-800 shadow-2xl relative z-10 space-y-6">
         {/* Brand */}
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-secondary to-accent flex items-center justify-center text-white shadow-glow-blue">
-              <Wrench className="w-6 h-6 stroke-[2.5]" />
+            <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-accent">
+              <Wrench className="w-5 h-5 stroke-[2.5]" />
             </div>
             <span className="text-2xl font-black text-white tracking-wider">
               GARASI<span className="text-accent">+</span>
@@ -104,7 +96,7 @@ export default function RegisterPage() {
             Masuk di sini
           </Link>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

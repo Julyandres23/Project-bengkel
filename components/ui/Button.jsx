@@ -1,6 +1,3 @@
-'use client';
-
-import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 
 export default function Button({
@@ -16,21 +13,21 @@ export default function Button({
   ...props
 }) {
   const baseStyle =
-    'relative inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+    'relative inline-flex items-center justify-center font-medium rounded-xl transition-all duration-150 cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98]';
 
   const variants = {
     primary:
-      'bg-secondary text-white hover:bg-secondary-700 focus:ring-secondary-500 shadow-glow-blue',
+      'bg-blue-600 text-white hover:bg-blue-500 font-semibold shadow-sm focus:ring-blue-500',
     secondary:
-      'bg-primary-800 text-white hover:bg-primary-700 focus:ring-primary-600 dark:bg-slate-800 dark:hover:bg-slate-700',
+      'bg-slate-800 text-white hover:bg-slate-700 border border-slate-700 focus:ring-slate-600',
     accent:
-      'bg-accent text-white hover:bg-accent-600 focus:ring-accent-500 shadow-glow-orange',
+      'bg-orange-500 text-white hover:bg-orange-600 font-semibold shadow-sm focus:ring-orange-500',
     outline:
-      'border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800',
+      'border border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white hover:border-slate-600',
     danger:
-      'bg-danger text-white hover:bg-danger-600 focus:ring-danger-500',
+      'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
     ghost:
-      'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60',
+      'text-slate-400 hover:text-white hover:bg-slate-800/80',
   };
 
   const sizes = {
@@ -40,8 +37,7 @@ export default function Button({
   };
 
   return (
-    <motion.button
-      whileTap={{ scale: disabled || isLoading ? 1 : 0.97 }}
+    <button
       type={type}
       onClick={onClick}
       disabled={disabled || isLoading}
@@ -54,6 +50,6 @@ export default function Button({
         <Icon className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
       ) : null}
       <span>{children}</span>
-    </motion.button>
+    </button>
   );
 }

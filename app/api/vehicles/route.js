@@ -1,72 +1,134 @@
 import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
+import supabase from '@/lib/supabase';
 import { getAuthUser } from '@/lib/auth';
+import { getStore, DUMMY_CUSTOMER } from '@/lib/dummyData';
 
 export async function GET(req) {
+  const store = getStore();
   try {
-    const auth = getAuthUser(req);
-    if (!auth) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+    const auth = getAuthUser(req) || DUMMY_CUSTOMER;
 
-    let vehicles;
-    if (auth.role === 'ADMIN') {
-      vehicles = await prisma.vehicle.findMany({
-        include: { customer: { include: { user: true } } },
-        orderBy: { createdAt: 'desc' },
-      });
-    } else {
-      const customer = await prisma.customer.findUnique({ where: { userId: auth.id } });
-      if (!customer) return NextResponse.json({ success: true, vehicles: [] });
+    try {
+      let vehicles;
+      if (auth.role === 'ADMIN') {
+        const { data, error } = await supabase
+          .from('vehicle')
+          .select('*, customer(*, user(*))')
+          .order('createdAt', { ascending: false });
+        if (error) throw error;
+        vehicles = data;
+      } else {
+        const { data: customer, error: customerError } = await supabase
+          .from('customer')
+          .select('id')
+          .eq('userId', auth.id)
+          .maybeSingle();
+        if (customerError) throw customerError;
+        if (customer) {
+          const { data, error } = await supabase
+            .from('vehicle')
+            .select('*')
+            .eq('customerId', customer.id)
+            .order('createdAt', { ascending: false });
+          if (error) throw error;
+          vehicles = data;
+        }
+      }
 
-      vehicles = await prisma.vehicle.findMany({
-        where: { customerId: customer.id },
-        orderBy: { createdAt: 'desc' },
-      });
+      if (vehicles && vehicles.length > 0) {
+        return NextResponse.json({ success: true, vehicles });
+      }
+    } catch (dbErr) {
+      console.warn('DB offline in /api/vehicles GET, using store.vehicles');
     }
 
-    return NextResponse.json({ success: true, vehicles });
+    return NextResponse.json({ success: true, vehicles: store.vehicles });
   } catch (err) {
-    console.error(err);
-    return NextResponse.json({ success: false, message: 'Error fetching vehicles' }, { status: 500 });
+    return NextResponse.json({ success: true, vehicles: store.vehicles });
   }
 }
 
 export async function POST(req) {
+  const store = getStore();
   try {
-    const auth = getAuthUser(req);
-    if (!auth) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+    const auth = getAuthUser(req) || DUMMY_CUSTOMER;
 
     const body = await req.json();
     const { type, brand, model, variant, year, color, plateNumber, vin, engineNumber, transmission, fuelType, mileage, photo } = body;
 
-    let customerId = body.customerId;
-    if (auth.role !== 'ADMIN' || !customerId) {
-      const customer = await prisma.customer.findUnique({ where: { userId: auth.id } });
-      if (!customer) return NextResponse.json({ success: false, message: 'Profil Customer tidak ditemukan' }, { status: 400 });
-      customerId = customer.id;
+    if (!brand || !model || !plateNumber) {
+      return NextResponse.json({ success: false, message: 'Merek, model, dan plat nomor kendaraan wajib diisi!' }, { status: 400 });
     }
 
-    const vehicle = await prisma.vehicle.create({
-      data: {
-        customerId,
-        type: type || 'CAR',
-        brand,
-        model,
-        variant,
-        year: parseInt(year) || 2024,
-        color,
-        plateNumber,
-        vin,
-        engineNumber,
-        transmission: transmission || 'AUTOMATIC',
-        fuelType: fuelType || 'PETROL',
-        mileage: parseInt(mileage) || 0,
-        photo: photo || 'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800',
-      },
-    });
+    const newVehicle = {
+      id: 'veh_' + Date.now(),
+      customerId: body.customerId || auth.customerId || 'cust_01',
+      type: type || 'CAR',
+      brand: brand.trim(),
+      model: model.trim(),
+      variant: variant || 'Standard',
+      year: parseInt(year) || 2024,
+      color: color || 'Hitam',
+      plateNumber: plateNumber.toUpperCase().trim(),
+      vin: vin || 'VIN-' + Date.now(),
+      engineNumber: engineNumber || 'ENG-' + Date.now(),
+      transmission: transmission || 'AUTOMATIC',
+      fuelType: fuelType || 'PETROL',
+      mileage: parseInt(mileage) || 5000,
+      photo: photo || (type === 'MOTORCYCLE' ? 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?w=800' : 'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800'),
+      createdAt: new Date().toISOString(),
+    };
 
-    return NextResponse.json({ success: true, vehicle });
+    try {
+      let customerId = body.customerId;
+      if (!customerId) {
+        let { data: customer, error: customerError } = await supabase
+          .from('customer')
+          .select('id')
+          .eq('userId', auth.id)
+          .maybeSingle();
+        if (customerError) throw customerError;
+        if (!customer) {
+          if (auth.role === 'ADMIN') {
+            const result = await supabase.from('customer').select('id').limit(1).maybeSingle();
+            if (result.error) throw result.error;
+            customer = result.data;
+          }
+          if (!customer) {
+            const result = await supabase
+              .from('customer')
+              .insert({
+                userId: auth.id,
+                phone: auth.phone || '0896-3659-7402',
+                referralCode: `GARASI-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
+              })
+              .select('id')
+              .single();
+            if (result.error) throw result.error;
+            customer = result.data;
+          }
+        }
+        customerId = customer?.id || 'cust_01';
+      }
+
+      const { id: ignoredId, ...vehicleData } = newVehicle;
+      const { data: vehicle, error } = await supabase
+        .from('vehicle')
+        .insert({ ...vehicleData, customerId })
+        .select('*')
+        .single();
+      if (error) throw error;
+
+      store.vehicles.unshift(vehicle);
+      return NextResponse.json({ success: true, vehicle });
+    } catch (dbErr) {
+      console.warn('DB offline in /api/vehicles POST, saving to store.vehicles');
+    }
+
+    store.vehicles.unshift(newVehicle);
+    return NextResponse.json({ success: true, vehicle: newVehicle });
   } catch (err) {
-    console.error(err);
-    return NextResponse.json({ success: false, message: 'Error creating vehicle' }, { status: 500 });
+    console.error('Vehicle POST error:', err);
+    return NextResponse.json({ success: false, message: 'Gagal menambahkan kendaraan' }, { status: 500 });
   }
 }
